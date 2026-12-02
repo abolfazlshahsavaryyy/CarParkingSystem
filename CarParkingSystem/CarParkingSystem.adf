@@ -1,0 +1,32 @@
+[Project]
+Current Flow=Generic
+VCS=0
+version=4
+Current Config=compile
+[Configurations]
+compile=CarParkingSystem
+[Library]
+CarParkingSystem=.\CarParkingSystem\CarParkingSystem.lib
+[$LibMap$]
+CarParkingSystem=.
+Active_lib=
+[Settings]
+FLOW_TYPE=HDL
+LANGUAGE=VHDL
+REFRESH_FLOW=1
+FLOWTOOLS=NONE
+FAMILY=
+[Files]
+/parking_controller.vhd=-1
+/parking_controller_tb.vhd=-1
+/untitled.asdb=-1
+/untitled.awc=-1
+[Files.Data]
+.\src\parking_controller.vhd=VHDL Source Code
+.\src\parking_controller_tb.vhd=VHDL Source Code
+.\src\untitled.asdb=Accelerated Waveform File
+.\src\untitled.awc=Accelerated Waveform Configuration
+[HierarchyViewer]
+HierarchyInformation=parking_controller_tb|Simulation|0
+ShowHide=ShowTopLevel
+Selected=

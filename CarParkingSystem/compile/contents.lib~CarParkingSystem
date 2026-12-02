@@ -1,0 +1,5 @@
+4
+~E 1 "../src/parking_controller.vhd" 6 parking_controller
+~A 1 "../src/parking_controller.vhd" 27 Behavioral
+~E 1 "../src/parking_controller_tb.vhd" 5 parking_controller_tb
+~A 1 "../src/parking_controller_tb.vhd" 9 Simulation

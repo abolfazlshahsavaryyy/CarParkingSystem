@@ -1,0 +1,23 @@
+# Active-HDL generated files
+*.log
+*.bak
+*.tmp
+*.wlf
+*.vcd
+*.asdb
+
+# Generated simulation files
+work/
+library/
+simulation_output/
+transcript
+
+# IDE and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.swp
+*.swo

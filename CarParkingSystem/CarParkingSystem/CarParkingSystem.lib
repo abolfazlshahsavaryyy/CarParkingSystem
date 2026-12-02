@@ -1,0 +1,36 @@
+timestamp=1796223623280
+
+[~A]
+ModifyID=4
+Version=74
+
+[~MFT]
+0=4|0CarParkingSystem.mgf|9798|1596
+1=4|1CarParkingSystem.mgf|22615|19677
+3=4|3CarParkingSystem.mgf|14524|12231
+
+[parking_controller]
+A/behavioral=A/Behavioral 21|../src/parking_controller.vhd|27|1*19677
+BinW64/behavioral=3*12231
+I=0*886
+I/behavioral=I/Behavioral 0*9535
+M=11|2|vef|1796223403506|../src/parking_controller.vhd|0*276*0xd9ddb17dd0fb962c0db9f92e9a4a499e8c08774f|0*785*0x23b75c12e3e89f2ef000564498faa8c2
+M/behavioral=M/Behavioral 21|2|vef|1796223623242|../src/parking_controller.vhd|0*1138*0x97b8d890ab12b04978e18a6d0e5e34f3cf1b2a09|0*4097*0x20116f55b147878295aeff36dce7fc50
+R=../src/parking_controller.vhd|6
+Version=13.0.375.8320 (Windows64)|00000003789cd3f5370600015b00b0|6f15bfbb962f99da8bb92d5aeadd41e150f4161f1a940ed0638ba5f56b0cb120fde09305da2d110a2ca5eb0125cb637c
+Version/behavioral=13.0.375.8320 (Windows64)|00000003789cd3f5370600015b00b0|35f8e56ee514308d50318f7abb190927faf8176ad6902a7357df79bb1a85bff45133daec1faa96f04ee37024e6f628af
+
+[parking_controller_tb]
+A/simulation=A/Simulation 21|../src/parking_controller_tb.vhd|9|1*22615
+BinW64/simulation=3*14524
+I=0*4947
+I/simulation=I/Simulation 0*9798
+M=11|2|vef|1796223403565|../src/parking_controller_tb.vhd|0*4623*0xfa95e842b4319476de6a7d8d2e9c02057e394779|0*4840*0x23b75c12e3e89f2ef000564498faa8c2
+M/simulation=M/Simulation 21|2|vef|1796223623265|../src/parking_controller_tb.vhd|0*5162*0x7d3a6bfd3f4ed7c9f6b2e5c7ec97fdcf68bede2e|0*8081*0x20116f55b147878295aeff36dce7fc50
+R=../src/parking_controller_tb.vhd|5
+Version=13.0.375.8320 (Windows64)|00000003789cd3f5370600015b00b0|6f15bfbb962f99da8bb92d5aeadd41e1a39c3fdfdaef94e954220c7488529e4bce5e907082cfd0229480b805d2c20343
+Version/simulation=13.0.375.8320 (Windows64)|00000003789cd3f5370600015b00b0|625319573943f47dc91595a3612b96b8c8615b03f54b59a751cbc321cc3d642515257ab8b347593a84b561d63970a4fc
+
+[~U]
+parking_controller=11|0*0|
+parking_controller_tb=11|0*4475|

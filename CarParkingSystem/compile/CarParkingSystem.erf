@@ -1,0 +1,8 @@
+WARNING DAGGEN_0523: "The source is compiled without the -dbg switch. Line breakpoints and assertion debug will not be available."
+MESSAGE "File: D:/VHDL_Projects/CarParkingSystem/CarParkingSystem/src/parking_controller.vhd" 
+MESSAGE "Compile Entity "parking_controller"" 
+MESSAGE "Compile Architecture "Behavioral" of Entity "parking_controller"" 
+MESSAGE "File: D:/VHDL_Projects/CarParkingSystem/CarParkingSystem/src/parking_controller_tb.vhd" 
+MESSAGE "Compile Entity "parking_controller_tb"" 
+MESSAGE "Compile Architecture "Simulation" of Entity "parking_controller_tb"" 
+SUCCESS "Compile success 0 Errors 0 Warnings  Analysis time :  47.0 [ms]" 
