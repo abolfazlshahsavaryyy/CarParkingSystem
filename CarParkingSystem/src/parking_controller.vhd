@@ -12,7 +12,8 @@ entity parking_controller is
         front_sensor : in  STD_LOGIC;
         back_sensor  : in  STD_LOGIC;
 
-        password     : in  STD_LOGIC_VECTOR(1 downto 0);
+        -- 4-bit password (0 to 15)
+        password     : in  STD_LOGIC_VECTOR(3 downto 0);
 
         GREEN_LED    : out STD_LOGIC;
         RED_LED      : out STD_LOGIC;
@@ -26,26 +27,58 @@ end parking_controller;
 
 architecture Behavioral of parking_controller is
 
-    -- Five FSM states
+    ------------------------------------------------
+    -- CONSTANTS
+    ------------------------------------------------
+
+    constant MAX_ATTEMPTS : INTEGER := 3;
+
+    -- Correct password = 7
+    constant CORRECT_PASSWORD : STD_LOGIC_VECTOR(3 downto 0) := "0111";
+
+
+    ------------------------------------------------
+    -- FSM STATES
+    ------------------------------------------------
+
     type state_type is (
         IDLE,
         WAIT_PASSWORD,
         WRONG_PASS,
         RIGHT_PASS,
-        STOP
+        STOP,
+        LOCKED
     );
 
     signal current_state : state_type := IDLE;
     signal next_state    : state_type := IDLE;
 
-    -- Four-cycle waiting counter
-    signal counter_wait : INTEGER range 0 to 3 := 0;
 
-    -- LED blinking signal
+    ------------------------------------------------
+    -- COUNTERS
+    ------------------------------------------------
+
+    -- Password waiting counter
+    signal counter_wait : INTEGER RANGE 0 TO 3 := 0;
+
+    -- Number of incorrect password attempts
+    signal wrong_attempts : INTEGER RANGE 0 TO MAX_ATTEMPTS := 0;
+
+    -- Time counter for displaying E1 or E2
+    signal retry_counter : INTEGER RANGE 0 TO 3 := 0;
+
+
+    ------------------------------------------------
+    -- LED BLINK SIGNAL
+    ------------------------------------------------
+
     signal blink : STD_LOGIC := '0';
 
-    -- Seven-segment display decoder
+
+    ------------------------------------------------
+    -- SEVEN SEGMENT DECODER
     -- Active-low, segment order: abcdefg
+    ------------------------------------------------
 
     function seven_segment(
         value : STD_LOGIC_VECTOR(3 downto 0)
@@ -83,10 +116,11 @@ architecture Behavioral of parking_controller is
 
     end function;
 
+
 begin
 
     ------------------------------------------------
-    -- PROCESS 1: State Register
+    -- PROCESS 1: STATE REGISTER
     ------------------------------------------------
 
     state_register : process(clk, reset_n)
@@ -107,7 +141,7 @@ begin
 
 
     ------------------------------------------------
-    -- PROCESS 2: FSM Next-State Logic
+    -- PROCESS 2: FSM NEXT STATE LOGIC
     ------------------------------------------------
 
     next_state_logic : process(
@@ -115,15 +149,20 @@ begin
         front_sensor,
         back_sensor,
         password,
-        counter_wait
+        counter_wait,
+        wrong_attempts,
+        retry_counter
     )
 
     begin
 
-        -- Default state
         next_state <= current_state;
 
         case current_state is
+
+            ----------------------------------------
+            -- IDLE
+            ----------------------------------------
 
             when IDLE =>
 
@@ -134,13 +173,21 @@ begin
                 end if;
 
 
+            ----------------------------------------
+            -- WAIT PASSWORD
+            ----------------------------------------
+
             when WAIT_PASSWORD =>
 
                 if counter_wait = 3 then
 
-                    if password = "01" or password = "10" then
+                    if password = CORRECT_PASSWORD then
 
                         next_state <= RIGHT_PASS;
+
+                    elsif wrong_attempts >= MAX_ATTEMPTS - 1 then
+
+                        next_state <= LOCKED;
 
                     else
 
@@ -151,14 +198,32 @@ begin
                 end if;
 
 
+            ----------------------------------------
+            -- WRONG PASSWORD
+            ----------------------------------------
+
             when WRONG_PASS =>
 
-                if password = "01" or password = "10" then
+                if password = CORRECT_PASSWORD then
 
                     next_state <= RIGHT_PASS;
 
+                elsif retry_counter = 3 then
+
+                    -- Return to password entry
+                    next_state <= WAIT_PASSWORD;
+
+                else
+
+                    -- Continue displaying E1 or E2
+                    next_state <= WRONG_PASS;
+
                 end if;
 
+
+            ----------------------------------------
+            -- CORRECT PASSWORD
+            ----------------------------------------
 
             when RIGHT_PASS =>
 
@@ -173,14 +238,32 @@ begin
                 end if;
 
 
+            ----------------------------------------
+            -- STOP
+            ----------------------------------------
+
             when STOP =>
 
-                if password = "01" or password = "10" then
+                if password = CORRECT_PASSWORD then
 
                     next_state <= RIGHT_PASS;
 
                 end if;
 
+
+            ----------------------------------------
+            -- LOCKED
+            ----------------------------------------
+
+            when LOCKED =>
+
+                -- Only reset can unlock the system
+                next_state <= LOCKED;
+
+
+            ----------------------------------------
+            -- DEFAULT
+            ----------------------------------------
 
             when others =>
 
@@ -192,7 +275,7 @@ begin
 
 
     ------------------------------------------------
-    -- PROCESS 3: Waiting Counter
+    -- PROCESS 3: PASSWORD WAITING COUNTER
     ------------------------------------------------
 
     counter_process : process(clk, reset_n)
@@ -229,7 +312,104 @@ begin
 
 
     ------------------------------------------------
-    -- PROCESS 4: LED Blink Generator
+    -- PROCESS 4: WRONG PASSWORD ATTEMPT COUNTER
+    ------------------------------------------------
+
+    attempt_counter_process : process(clk, reset_n)
+
+    begin
+
+        if reset_n = '0' then
+
+            wrong_attempts <= 0;
+
+        elsif rising_edge(clk) then
+
+            case current_state is
+
+                when WAIT_PASSWORD =>
+
+                    if counter_wait = 3 then
+
+                        if password = CORRECT_PASSWORD then
+
+                            wrong_attempts <= 0;
+
+                        elsif wrong_attempts < MAX_ATTEMPTS then
+
+                            wrong_attempts <= wrong_attempts + 1;
+
+                        end if;
+
+                    end if;
+
+
+                when WRONG_PASS =>
+
+                    if password = CORRECT_PASSWORD then
+
+                        wrong_attempts <= 0;
+
+                    end if;
+
+
+                when IDLE | RIGHT_PASS =>
+
+                    wrong_attempts <= 0;
+
+
+                when others =>
+
+                    -- Keep the count in STOP and LOCKED
+                    null;
+
+            end case;
+
+        end if;
+
+    end process;
+
+
+    ------------------------------------------------
+    -- PROCESS 5: RETRY COUNTER
+    -- Controls how long E1 and E2 are displayed
+    ------------------------------------------------
+
+    retry_counter_process : process(clk, reset_n)
+
+    begin
+
+        if reset_n = '0' then
+
+            retry_counter <= 0;
+
+        elsif rising_edge(clk) then
+
+            if current_state = WRONG_PASS then
+
+                if retry_counter < 3 then
+
+                    retry_counter <= retry_counter + 1;
+
+                else
+
+                    retry_counter <= 0;
+
+                end if;
+
+            else
+
+                retry_counter <= 0;
+
+            end if;
+
+        end if;
+
+    end process;
+
+
+    ------------------------------------------------
+    -- PROCESS 6: LED BLINK GENERATOR
     ------------------------------------------------
 
     blink_process : process(clk, reset_n)
@@ -250,67 +430,106 @@ begin
 
 
     ------------------------------------------------
-    -- PROCESS 5: Output Logic
+    -- PROCESS 7: OUTPUT LOGIC
     ------------------------------------------------
 
-    output_process : process(current_state, blink)
+    output_process : process(current_state, blink, wrong_attempts)
 
     begin
 
-        -- Default outputs
         GREEN_LED <= '0';
         RED_LED   <= '0';
 
-        -- Blank displays
+        -- Blank displays by default
         HEX_1 <= "1111111";
         HEX_2 <= "1111111";
 
+
         case current_state is
+
+            ----------------------------------------
+            -- IDLE
+            ----------------------------------------
 
             when IDLE =>
 
                 GREEN_LED <= '0';
                 RED_LED   <= '0';
 
-                -- Displays blank
 
+            ----------------------------------------
+            -- WAIT PASSWORD
+            ----------------------------------------
 
             when WAIT_PASSWORD =>
 
                 GREEN_LED <= '0';
                 RED_LED   <= '0';
 
-                -- P and 1 (password requested)
-                HEX_1 <= "0011000"; -- P
+                -- P and 1
+                HEX_1 <= "0011000";
                 HEX_2 <= seven_segment("0001");
 
+
+            ----------------------------------------
+            -- WRONG PASSWORD
+            ----------------------------------------
 
             when WRONG_PASS =>
 
                 RED_LED <= blink;
 
-                -- E and r (error)
-                HEX_1 <= "0110000"; -- E
-                HEX_2 <= "1111010"; -- r
+                -- E and attempt number
+                HEX_1 <= "0110000";
 
+                HEX_2 <= seven_segment(
+                    std_logic_vector(to_unsigned(wrong_attempts, 4))
+                );
+
+
+            ----------------------------------------
+            -- RIGHT PASSWORD
+            ----------------------------------------
 
             when RIGHT_PASS =>
 
                 GREEN_LED <= blink;
 
-                -- G and o (go)
-                HEX_1 <= "0100001"; -- G
-                HEX_2 <= "1100010"; -- o
+                -- G and o
+                HEX_1 <= "0100001";
+                HEX_2 <= "1100010";
 
+
+            ----------------------------------------
+            -- STOP
+            ----------------------------------------
 
             when STOP =>
 
                 RED_LED <= '1';
 
-                -- S and t (stop)
-                HEX_1 <= "0100100"; -- S
-                HEX_2 <= "1110000"; -- t
+                -- S and t
+                HEX_1 <= "0100100";
+                HEX_2 <= "1110000";
 
+
+            ----------------------------------------
+            -- LOCKED
+            ----------------------------------------
+
+            when LOCKED =>
+
+                GREEN_LED <= '0';
+                RED_LED   <= '1';
+
+                -- L and o
+                HEX_1 <= "1110001";
+                HEX_2 <= "1100010";
+
+
+            ----------------------------------------
+            -- DEFAULT
+            ----------------------------------------
 
             when others =>
 

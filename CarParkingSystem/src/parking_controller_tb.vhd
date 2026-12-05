@@ -8,26 +8,36 @@ end parking_controller_tb;
 
 architecture Simulation of parking_controller_tb is
 
-    -- Input signals
+    ------------------------------------------------
+    -- INPUT SIGNALS
+    ------------------------------------------------
+
     signal clk          : STD_LOGIC := '0';
     signal reset_n      : STD_LOGIC := '0';
 
     signal front_sensor : STD_LOGIC := '0';
     signal back_sensor  : STD_LOGIC := '0';
 
-    signal password     : STD_LOGIC_VECTOR(1 downto 0) := "00";
+    -- 4-bit password: 0 to 15
+    -- Correct password = 7 (0111)
+    signal password     : STD_LOGIC_VECTOR(3 downto 0) := "0000";
 
-    -- Output signals
+
+    ------------------------------------------------
+    -- OUTPUT SIGNALS
+    ------------------------------------------------
+
     signal GREEN_LED    : STD_LOGIC;
     signal RED_LED      : STD_LOGIC;
 
     signal HEX_1        : STD_LOGIC_VECTOR(6 downto 0);
     signal HEX_2        : STD_LOGIC_VECTOR(6 downto 0);
 
+
 begin
 
     ------------------------------------------------
-    -- DUT: Device Under Test
+    -- DUT: DEVICE UNDER TEST
     ------------------------------------------------
 
     DUT : entity work.parking_controller(Behavioral)
@@ -85,13 +95,16 @@ begin
         report "PARKING SYSTEM SIMULATION START";
         report "================================";
 
-        -- TEST 1: Initial Reset
+
+        ------------------------------------------------
+        -- TEST 1: INITIAL RESET
+        ------------------------------------------------
 
         reset_n <= '0';
 
         front_sensor <= '0';
         back_sensor  <= '0';
-        password     <= "00";
+        password     <= "0000";
 
         wait for 20 ns;
 
@@ -102,7 +115,9 @@ begin
         report "TEST 1: Reset completed";
 
 
-        -- TEST 2: Vehicle approaches
+        ------------------------------------------------
+        -- TEST 2: FIRST VEHICLE APPROACHES
+        ------------------------------------------------
 
         wait until falling_edge(clk);
 
@@ -110,14 +125,17 @@ begin
 
         report "TEST 2: Vehicle detected";
 
-
-        -- Remove front sensor after detection
-
         wait until falling_edge(clk);
 
         front_sensor <= '0';
 
-        -- Wait for four clock cycles
+
+        ------------------------------------------------
+        -- TEST 3: FIRST INCORRECT PASSWORD
+        -- Password = 5 (0101)
+        ------------------------------------------------
+
+        password <= "0101";
 
         for i in 1 to 4 loop
 
@@ -127,28 +145,28 @@ begin
 
         wait for 1 ns;
 
-        -- Incorrect password should show E
+        assert HEX_1 = "0110000" and
+               HEX_2 = "1001111"
 
-        assert HEX_1 = "0110000"
-
-            report "ERROR: Wrong password state was not reached"
+            report "ERROR: Wrong password state (E1) was not reached"
 
             severity error;
 
-        report "TEST 3: Wrong password detected";
+        report "TEST 3: Wrong password 5 detected (E1)";
 
 
-        -- TEST 4: Enter correct password
+        ------------------------------------------------
+        -- TEST 4: ENTER CORRECT PASSWORD
+        -- Password = 7 (0111)
+        ------------------------------------------------
 
         wait until falling_edge(clk);
 
-        password <= "01";
+        password <= "0111";
 
         wait until rising_edge(clk);
 
         wait for 1 ns;
-
-        -- G indicates permission to enter
 
         assert HEX_1 = "0100001"
 
@@ -156,10 +174,12 @@ begin
 
             severity error;
 
-        report "TEST 4: Correct password accepted";
+        report "TEST 4: Correct password 7 accepted";
 
 
-        -- TEST 5: Both sensors become active
+        ------------------------------------------------
+        -- TEST 5: BOTH SENSORS BECOME ACTIVE
+        ------------------------------------------------
 
         wait until falling_edge(clk);
 
@@ -170,8 +190,6 @@ begin
 
         wait for 1 ns;
 
-        -- S indicates STOP
-
         assert HEX_1 = "0100100"
 
             report "ERROR: STOP state was not reached"
@@ -181,11 +199,13 @@ begin
         report "TEST 5: STOP state reached";
 
 
-        -- TEST 6: Correct password in STOP
+        ------------------------------------------------
+        -- TEST 6: CORRECT PASSWORD IN STOP
+        ------------------------------------------------
 
         wait until falling_edge(clk);
 
-        password <= "10";
+        password <= "0111";
 
         wait until rising_edge(clk);
 
@@ -200,7 +220,9 @@ begin
         report "TEST 6: STOP released";
 
 
-        -- TEST 7: Vehicle passes through the gate
+        ------------------------------------------------
+        -- TEST 7: FIRST VEHICLE PASSES
+        ------------------------------------------------
 
         wait until falling_edge(clk);
 
@@ -211,8 +233,6 @@ begin
 
         wait for 1 ns;
 
-        -- Blank display indicates IDLE
-
         assert HEX_1 = "1111111"
 
             report "ERROR: System did not return to IDLE"
@@ -222,7 +242,9 @@ begin
         report "TEST 7: Vehicle passed, system returned to IDLE";
 
 
-        -- TEST 8: Second vehicle approaches
+        ------------------------------------------------
+        -- TEST 8: SECOND VEHICLE APPROACHES
+        ------------------------------------------------
 
         wait until falling_edge(clk);
 
@@ -233,11 +255,7 @@ begin
 
         front_sensor <= '0';
 
-        -- Second vehicle uses password 10
-
-        password <= "10";
-
-        -- Wait four cycles
+        password <= "0111";
 
         for i in 1 to 4 loop
 
@@ -256,7 +274,9 @@ begin
         report "TEST 8: Second valid password accepted";
 
 
-        -- TEST 9: Second vehicle passes
+        ------------------------------------------------
+        -- TEST 9: SECOND VEHICLE PASSES
+        ------------------------------------------------
 
         wait until falling_edge(clk);
 
@@ -275,7 +295,161 @@ begin
         report "TEST 9: Second vehicle passed";
 
 
-        -- Simulation completed
+        ------------------------------------------------
+        -- TEST 10: THREE INCORRECT PASSWORD ATTEMPTS
+        ------------------------------------------------
+
+        wait until falling_edge(clk);
+
+        back_sensor  <= '0';
+        front_sensor <= '1';
+
+        password <= "0101";
+
+        wait until falling_edge(clk);
+
+        front_sensor <= '0';
+
+
+        ------------------------------------------------
+        -- TEST 10a: ATTEMPT 1
+        -- Password = 5 (0101)
+        ------------------------------------------------
+
+        for i in 1 to 4 loop
+
+            wait until rising_edge(clk);
+
+        end loop;
+
+        wait for 1 ns;
+
+        assert HEX_1 = "0110000" and
+               HEX_2 = "1001111"
+
+            report "ERROR: Attempt 1 did not show E1"
+
+            severity error;
+
+        report "TEST 10a: Wrong attempt 1 detected (E1)";
+
+
+        ------------------------------------------------
+        -- TEST 10b: ATTEMPT 2
+        -- Password = 3 (0011)
+        ------------------------------------------------
+
+        wait until falling_edge(clk);
+
+        password <= "0011";
+
+        -- Four cycles for retry
+        -- Four cycles for next password entry
+
+        for i in 1 to 8 loop
+
+            wait until rising_edge(clk);
+
+        end loop;
+
+        wait for 1 ns;
+
+        assert HEX_1 = "0110000" and
+               HEX_2 = "0010010"
+
+            report "ERROR: Attempt 2 did not show E2"
+
+            severity error;
+
+        report "TEST 10b: Wrong attempt 2 detected (E2)";
+
+
+        ------------------------------------------------
+        -- TEST 10c: ATTEMPT 3
+        -- Password = 8 (1000)
+        ------------------------------------------------
+
+        wait until falling_edge(clk);
+
+        password <= "1000";
+
+        -- Four cycles for retry
+        -- Four cycles for next password entry
+
+        for i in 1 to 8 loop
+
+            wait until rising_edge(clk);
+
+        end loop;
+
+        wait for 1 ns;
+
+        assert HEX_1 = "1110001" and
+               HEX_2 = "1100010" and
+               RED_LED = '1' and
+               GREEN_LED = '0'
+
+            report "ERROR: System did not enter LOCKED state"
+
+            severity error;
+
+        report "TEST 10c: Third wrong attempt detected, system LOCKED";
+
+
+        ------------------------------------------------
+        -- TEST 11: VALID PASSWORD WHILE LOCKED
+        -- Password = 7 (0111)
+        ------------------------------------------------
+
+        wait until falling_edge(clk);
+
+        password <= "0111";
+
+        wait until rising_edge(clk);
+
+        wait for 1 ns;
+
+        assert HEX_1 = "1110001" and
+               HEX_2 = "1100010" and
+               RED_LED = '1'
+
+            report "ERROR: System unlocked without reset"
+
+            severity error;
+
+        report "TEST 11: Valid password rejected while LOCKED";
+
+
+        ------------------------------------------------
+        -- TEST 12: RESET UNLOCKS THE SYSTEM
+        ------------------------------------------------
+
+        wait until falling_edge(clk);
+
+        reset_n <= '0';
+
+        wait for 20 ns;
+
+        wait until falling_edge(clk);
+
+        reset_n <= '1';
+
+        wait for 1 ns;
+
+        assert HEX_1 = "1111111" and
+               HEX_2 = "1111111" and
+               RED_LED = '0'
+
+            report "ERROR: Reset did not unlock system to IDLE"
+
+            severity error;
+
+        report "TEST 12: System unlocked via reset and returned to IDLE";
+
+
+        ------------------------------------------------
+        -- SIMULATION COMPLETED
+        ------------------------------------------------
 
         report "================================";
         report "ALL PARKING SYSTEM TESTS COMPLETED";

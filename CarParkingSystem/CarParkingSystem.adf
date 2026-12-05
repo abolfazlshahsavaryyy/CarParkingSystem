@@ -21,11 +21,15 @@ FAMILY=
 /parking_controller_tb.vhd=-1
 /untitled.asdb=-1
 /untitled.awc=-1
+/wave_tb.asdb=-1
+/wave_tb.awc=-1
 [Files.Data]
 .\src\parking_controller.vhd=VHDL Source Code
 .\src\parking_controller_tb.vhd=VHDL Source Code
 .\src\untitled.asdb=Accelerated Waveform File
 .\src\untitled.awc=Accelerated Waveform Configuration
+.\src\wave_tb.asdb=Accelerated Waveform File
+.\src\wave_tb.awc=Accelerated Waveform Configuration
 [HierarchyViewer]
 HierarchyInformation=parking_controller_tb|Simulation|0
 ShowHide=ShowTopLevel
